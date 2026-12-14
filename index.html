@@ -26,9 +26,6 @@
 .music-panel{position:absolute;inset-inline-end:0;top:calc(100% + 12px);width:300px;max-width:calc(100vw - 32px);padding:22px;background:white;border:1px solid var(--line);border-radius:18px;box-shadow:0 16px 45px #39285b24;text-align:right}
 .music-panel>strong{font-size:20px;color:var(--ink)}
 .music-panel>p{font-size:14px;line-height:1.7;color:var(--muted);margin:9px 0 16px;min-height:24px}
-.header-actions .music-panel .btn{width:100%;min-height:48px;padding:13px 14px;background:var(--purple);color:white;font-size:16px}
-.header-actions .music-panel .btn:hover{background:var(--purple-dark)}
-.header-actions .music-panel .btn span{display:inline}
 .music-volume-label{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px;font-size:14px}
 .music-volume-label output{font-weight:700;color:var(--purple)}
 .music-panel input[type=range]{display:block;width:100%;height:34px;padding:0;margin:5px 0 9px;accent-color:var(--purple);cursor:pointer}
@@ -49,8 +46,6 @@
   <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
   <symbol id="i-sound" viewBox="0 0 24 24"><path d="m11 4-6 5H2v6h3l6 5ZM15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
   <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13M9 9l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/></symbol>
-  <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 4 12 8-12 8Z"/></symbol>
-  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 3h10v7a5 5 0 0 1-10 0Zm0 2H3v3a4 4 0 0 0 4 4m10-7h4v3a4 4 0 0 1-4 4m-5 3v6m-4 0h8"/></symbol>
  </defs></svg>
@@ -60,14 +55,13 @@
    <nav class="steps" aria-label="مراحل النشاط"><span id="wheelStep" class="step active"><b>١</b> اختيار الطالب</span><span class="step-line"></span><span id="quizStep" class="step"><b>٢</b> تحدّي الأسئلة</span></nav>
    <div class="header-actions">
     <details id="musicMenu" class="music-menu">
-     <summary id="musicButton" class="icon-btn" title="الموسيقى" aria-label="فتح التحكم بالموسيقى"><svg class="icon"><use href="#i-music"/></svg><span class="music-indicator" aria-hidden="true"></span></summary>
+     <summary id="musicButton" class="icon-btn" title="مستوى الموسيقى التلقائية" aria-label="ضبط مستوى الموسيقى التلقائية"><svg class="icon"><use href="#i-music"/></svg><span class="music-indicator" aria-hidden="true"></span></summary>
      <div class="music-panel">
-      <strong>موسيقى الحصة</strong>
-      <p id="musicStatus" role="status">موسيقى خفيفة تضيف الحماس للحصة</p>
-      <button id="musicToggle" class="btn btn-primary" aria-pressed="false"><svg class="icon"><use href="#i-play"/></svg><span>تشغيل الموسيقى</span></button>
-      <div class="music-volume-label"><label for="musicVolume">مستوى الموسيقى</label><output id="musicVolumeValue" for="musicVolume">٢٥٪</output></div>
-      <input id="musicVolume" type="range" min="0" max="100" step="1" value="25" dir="ltr">
-      <small>تبدأ بضغطة منك، وتتوقف عند مغادرة الصفحة.</small>
+      <strong>موسيقى الحصة التفاعلية</strong>
+      <p id="musicStatus" role="status">الموسيقى جاهزة · تبدأ مع أول لمسة</p>
+      <div class="music-volume-label"><label for="musicVolume">مستوى الموسيقى</label><output id="musicVolumeValue" for="musicVolume">٦٥٪</output></div>
+      <input id="musicVolume" type="range" min="0" max="100" step="1" value="65" dir="ltr">
+      <small>إيقاع حماسي يتفاعل مع الدولاب والإجابات الصحيحة. اكتم الموسيقى بخفض المستوى إلى الصفر.</small>
      </div>
     </details>
     <button id="soundBtn" class="icon-btn" title="تشغيل المؤثرات الصوتية" aria-label="تشغيل المؤثرات الصوتية" aria-pressed="false"><svg class="icon"><use href="#i-sound"/></svg><span class="sound-off"></span></button><button id="fullscreenBtn" class="icon-btn" title="ملء الشاشة" aria-label="ملء الشاشة"><svg class="icon"><use href="#i-full"/></svg></button><button id="settingsBtn" class="btn btn-small btn-white"><svg class="icon"><use href="#i-settings"/></svg><span>إعداد الحصة</span></button>
@@ -345,7 +339,14 @@ function joinPDFLine(items) {
  return sorted.map(x=>x.str).join(' ');
 }
 
-// Original, gentle classroom loop. Audio is created only after the Play button is pressed.
+// Original classroom music, with livelier rhythm during the wheel and celebrations.
+const MUSIC_DEFAULT_VOLUME = 65;
+const MUSIC_MASTER_LEVEL = .55;
+const MUSIC_MOODS = {
+ wheel: {tempo: 126, energy: 1}, spin: {tempo: 148, energy: 1.12},
+ quiz: {tempo: 122, energy: .85}, success: {tempo: 140, energy: 1.1},
+ calm: {tempo: 112, energy: .65}
+};
 const MUSIC_CHORDS = [
  [48, 55, 60, 64], [43, 55, 59, 62], [45, 57, 60, 64], [41, 53, 57, 60],
  [48, 55, 60, 64], [40, 52, 55, 59], [41, 53, 57, 60], [43, 55, 59, 62]
@@ -357,8 +358,39 @@ const MUSIC_MELODY = [
  [72, null, 77, 81, 79, 77, 76, 74], [71, 74, 79, null, 74, null, 71, null]
 ];
 
+function upgradeMusicVolume(value, version) {
+ const number = Number(value), valid = Number.isFinite(number);
+ if (valid && number === 0) return 0;
+ const volume = valid ? Math.max(0, Math.min(100, number)) : MUSIC_DEFAULT_VOLUME;
+ return version === 2 ? volume : Math.max(MUSIC_DEFAULT_VOLUME, volume);
+}
+
+// Try at page load, then retry within ordinary trusted interactions when autoplay is blocked.
+function attachAutomaticMusic(music, {document: doc = globalThis.document, window: win = globalThis.window} = {}) {
+ const attempt = () => {
+  if (doc.hidden || music.volume === 0) return Promise.resolve(false);
+  return music.start().catch(() => false);
+ };
+ const interact = event => {if (event.isTrusted) void attempt();};
+ const visibility = () => {if (doc.hidden) music.stop(); else void attempt();};
+ const hide = () => music.stop();
+ const show = () => {void attempt();};
+ for (const type of ['pointerup', 'keydown', 'click']) doc.addEventListener(type, interact, true);
+ doc.addEventListener('visibilitychange', visibility);
+ win.addEventListener('pagehide', hide);
+ win.addEventListener('pageshow', show);
+ void attempt();
+ return {attempt, dispose() {
+  for (const type of ['pointerup', 'keydown', 'click']) doc.removeEventListener(type, interact, true);
+  doc.removeEventListener('visibilitychange', visibility);
+  win.removeEventListener('pagehide', hide);
+  win.removeEventListener('pageshow', show);
+  music.stop();
+ }};
+}
+
 class ClassroomMusic {
- constructor({volume = 25, createContext = () => {
+ constructor({volume = MUSIC_DEFAULT_VOLUME, createContext = () => {
   const Audio = globalThis.AudioContext || globalThis.webkitAudioContext;
   if (!Audio) throw new Error('Audio is unavailable');
   return new Audio();
@@ -369,6 +401,8 @@ class ClassroomMusic {
   this.onChange = onChange;
   this.context = null;
   this.master = null;
+  this.noiseBuffer = null;
+  this.mood = 'wheel';
   this.timer = null;
   this.voices = new Set();
   this.playing = false;
@@ -379,12 +413,21 @@ class ClassroomMusic {
 
  setVolume(value) {
   const number = Number(value);
-  this.volume = Number.isFinite(number) ? Math.max(0, Math.min(100, number)) : 25;
-  if (this.master) this.master.gain.setTargetAtTime(this.volume / 100 * .35, this.context.currentTime, .025);
+  this.volume = Number.isFinite(number) ? Math.max(0, Math.min(100, number)) : MUSIC_DEFAULT_VOLUME;
+  if (this.master) this.master.gain.setTargetAtTime(this.volume / 100 * MUSIC_MASTER_LEVEL, this.context.currentTime, .025);
+ }
+
+ setMood(mood) {
+  this.mood = Object.hasOwn(MUSIC_MOODS, mood) ? mood : 'wheel';
  }
 
  async start() {
-  if (this.playing || this.starting) return false;
+  if (this.playing) return false;
+  if (this.starting) {
+   // Some browsers leave the first resume() pending until a later trusted gesture.
+   try { await this.context?.resume(); } catch {}
+   return false;
+  }
   const generation = ++this.generation;
   this.starting = true;
   this.onChange();
@@ -392,8 +435,11 @@ class ClassroomMusic {
    if (!this.context || this.context.state === 'closed') {
     this.context = this.createContext();
     this.master = this.context.createGain();
-    this.master.gain.value = this.volume / 100 * .35;
+    this.master.gain.value = this.volume / 100 * MUSIC_MASTER_LEVEL;
     this.master.connect(this.context.destination);
+    this.noiseBuffer = this.context.createBuffer(1, Math.ceil(this.context.sampleRate * .25), this.context.sampleRate);
+    const noise = this.noiseBuffer.getChannelData(0);
+    for (let i = 0; i < noise.length; i++) noise[i] = Math.random() * 2 - 1;
     this.context.onstatechange = () => {
      if (this.playing && this.context.state !== 'running') this.stop();
     };
@@ -425,31 +471,83 @@ class ClassroomMusic {
   while (this.nextNote < this.context.currentTime + .18) {
    const bar = Math.floor(this.step / 8), beat = this.step % 8;
    const chord = MUSIC_CHORDS[bar], melody = MUSIC_MELODY[bar][beat];
-   if (melody !== null) this.note(melody, this.nextNote, .34, .24, 'sine');
-   this.note(chord[1 + beat % 3], this.nextNote, .28, .065, 'triangle');
-   if (beat === 0 || beat === 4) this.note(chord[0], this.nextNote, .48, .18, 'sine');
+   const {tempo, energy} = MUSIC_MOODS[this.mood];
+   if (melody !== null) {
+    this.note(melody, this.nextNote, .26, .2 * energy, 'triangle');
+    this.note(melody + 12, this.nextNote, .18, .045 * energy, 'sine');
+   }
+   this.note(chord[1 + beat % 3], this.nextNote, .2, .09 * energy, 'triangle');
+   if (beat % 2 === 0) this.note(chord[0] + (beat === 6 ? 12 : 0), this.nextNote, .24, .24 * energy, 'sine');
+   if (this.mood !== 'calm') {
+    if (beat % 2 === 0 && (this.mood !== 'quiz' || beat % 4 === 0)) this.kick(this.nextNote, .32 * energy);
+    this.percussion(this.nextNote, 'hat', (beat % 2 ? .085 : .045) * energy);
+    if (beat === 2 || beat === 6) this.percussion(this.nextNote, 'snare', .16 * energy);
+    if (this.mood === 'spin') this.percussion(this.nextNote + 60 / tempo / 4, 'hat', .055);
+   }
    this.step = (this.step + 1) % 64;
-   this.nextNote += 60 / 108 / 2;
+   this.nextNote += 60 / tempo / 2;
   }
+ }
+
+ celebrate(grand = false) {
+  if (!this.playing || !this.volume) return;
+  const time = this.context.currentTime + .025;
+  const notes = grand ? [72, 76, 79, 84, 79, 84, 88] : [72, 76, 79, 84];
+  notes.forEach((note, i) => this.note(note, time + i * .09, .32, .28, 'triangle'));
+  this.percussion(time, 'snare', .15);
+ }
+
+ trackVoice(source, envelope, nodes = []) {
+  const voice = {oscillator: source, envelope, nodes};
+  this.voices.add(voice);
+  source.onended = () => {
+   source.disconnect();
+   envelope.disconnect();
+   for (const node of nodes) node.disconnect();
+   this.voices.delete(voice);
+  };
  }
 
  note(midi, time, duration, level, type) {
   const oscillator = this.context.createOscillator(), envelope = this.context.createGain();
-  const voice = {oscillator, envelope};
-  this.voices.add(voice);
+  this.trackVoice(oscillator, envelope);
   oscillator.type = type;
   oscillator.frequency.value = 440 * 2 ** ((midi - 69) / 12);
   envelope.gain.setValueAtTime(.0001, time);
   envelope.gain.exponentialRampToValueAtTime(level, time + .018);
   envelope.gain.exponentialRampToValueAtTime(.0001, time + duration);
   oscillator.connect(envelope).connect(this.master);
-  oscillator.onended = () => {
-   oscillator.disconnect();
-   envelope.disconnect();
-   this.voices.delete(voice);
-  };
   oscillator.start(time);
   oscillator.stop(time + duration + .03);
+ }
+
+ kick(time, level) {
+  const oscillator = this.context.createOscillator(), envelope = this.context.createGain();
+  this.trackVoice(oscillator, envelope);
+  oscillator.frequency.setValueAtTime(135, time);
+  oscillator.frequency.exponentialRampToValueAtTime(45, time + .13);
+  envelope.gain.setValueAtTime(.0001, time);
+  envelope.gain.exponentialRampToValueAtTime(level, time + .006);
+  envelope.gain.exponentialRampToValueAtTime(.0001, time + .19);
+  oscillator.connect(envelope).connect(this.master);
+  oscillator.start(time);
+  oscillator.stop(time + .22);
+ }
+
+ percussion(time, type, level) {
+  const source = this.context.createBufferSource(), filter = this.context.createBiquadFilter(), envelope = this.context.createGain();
+  const duration = type === 'hat' ? .055 : .15;
+  this.trackVoice(source, envelope, [filter]);
+  source.buffer = this.noiseBuffer;
+  filter.type = type === 'hat' ? 'highpass' : 'bandpass';
+  filter.frequency.value = type === 'hat' ? 6500 : 1800;
+  filter.Q.value = .7;
+  envelope.gain.setValueAtTime(.0001, time);
+  envelope.gain.exponentialRampToValueAtTime(level, time + .005);
+  envelope.gain.exponentialRampToValueAtTime(.0001, time + duration);
+  source.connect(filter).connect(envelope).connect(this.master);
+  source.start(time);
+  source.stop(time + duration + .02);
  }
 
  stop() {
@@ -458,11 +556,12 @@ class ClassroomMusic {
   this.starting = false;
   if (this.timer !== null) this.cancel(this.timer);
   this.timer = null;
-  for (const {oscillator, envelope} of this.voices) {
+  for (const {oscillator, envelope, nodes} of this.voices) {
    oscillator.onended = null;
    try { oscillator.stop(); } catch {}
    oscillator.disconnect();
    envelope.disconnect();
+   for (const node of nodes) node.disconnect();
   }
   this.voices.clear();
   this.onChange();
@@ -472,20 +571,18 @@ class ClassroomMusic {
 const $=id=>document.getElementById(id), ar=n=>Number(n).toLocaleString('ar-JO'), KEY='class-challenge-v2';
 const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icon=name=>'<svg class="icon"><use href="#i-'+name+'"/></svg>';
-const initial=()=>({v:3,students:DEFAULT_NAMES.map((name,i)=>({id:'s'+i,name,present:true})),visited:[],avoidRepeat:true,lessonName:'',sourceName:'',sourceText:'',bank:[],approved:false,used:[],results:[],round:null,view:'wheel',sound:false,musicVolume:25});
+const initial=()=>({v:3,students:DEFAULT_NAMES.map((name,i)=>({id:'s'+i,name,present:true})),visited:[],avoidRepeat:true,lessonName:'',sourceName:'',sourceText:'',bank:[],approved:false,used:[],results:[],round:null,view:'wheel',sound:false,musicVolume:65});
 let state=initial(),storageWarning=false,needsReview=false;
 try {const migration=migrateSavedState(JSON.parse(localStorage.getItem(KEY)));if(migration.saved)state={...state,...migration.saved};needsReview=migration.needsReview;}catch{}
 let rotation=0,spinning=false,selected=null,fileBusy=false,toastTimer=null,audioContext=null,wheelNames=[],fireworkFrame=null;
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const music=new ClassroomMusic({volume:state.musicVolume,onChange:renderMusic});
+const music=new ClassroomMusic({volume:upgradeMusicVolume(state.musicVolume,state.musicVersion),onChange:renderMusic});
 state.musicVolume=music.volume;
+state.musicVersion=2;
 function renderMusic(){
- const active=music.playing||music.starting;
- $('musicToggle').setAttribute('aria-pressed',String(active));
- $('musicToggle').innerHTML=icon(active?'pause':'play')+'<span>'+(music.starting?'إلغاء التشغيل':music.playing?'إيقاف الموسيقى':'تشغيل الموسيقى')+'</span>';
- $('musicMenu').classList.toggle('is-playing',music.playing);
- $('musicButton').setAttribute('aria-label',music.playing?'الموسيقى قيد التشغيل، فتح التحكم':'فتح التحكم بالموسيقى');
- $('musicStatus').textContent=music.starting?'جارٍ تشغيل الموسيقى…':music.playing?(music.volume?'الموسيقى تعمل · استمتعوا بالتحدّي!':'الموسيقى مكتومة · ارفع مستوى الصوت'):'موسيقى خفيفة تضيف الحماس للحصة';
+ $('musicMenu').classList.toggle('is-playing',music.playing&&music.volume>0);
+ $('musicButton').setAttribute('aria-label',music.volume===0?'الموسيقى مكتومة، ضبط مستوى الصوت':music.playing?'الموسيقى تعمل تلقائيًا، ضبط مستوى الصوت':'ضبط مستوى الموسيقى التلقائية');
+ $('musicStatus').textContent=music.volume===0?'الموسيقى مكتومة':music.playing?'الموسيقى تعمل تلقائيًا · هيا للتحدّي!':'الموسيقى جاهزة · تبدأ مع أول لمسة';
  $('musicVolume').value=music.volume;
  $('musicVolume').setAttribute('aria-valuetext',ar(music.volume)+' بالمئة');
  $('musicVolumeValue').textContent=ar(music.volume)+'٪';
@@ -547,15 +644,16 @@ function spin(){
  const choices=pool();if(!choices.length)return;
  selected=choices[randomIndex(choices.length)];wheelNames=choices;
  const index=choices.findIndex(s=>s.id===selected.id),start=rotation,target=wheelLanding(index,choices.length,rotation,6),startTime=performance.now(),duration=reducedMotion?650:5300;
- spinning=true;renderHome();$('settingsBtn').disabled=true;let previousTick=-1;
+ spinning=true;music.setMood('spin');renderHome();$('settingsBtn').disabled=true;let previousTick=-1;
  const frame=time=>{
   const p=Math.min(1,(time-startTime)/duration),ease=1-Math.pow(1-p,4);
   rotation=start+(target-start)*ease;drawWheel();
   const tick=Math.floor(rotation/(2*Math.PI/choices.length));if(tick!==previousTick&&p<.95){if(p>.4)sound('tick');previousTick=tick;}
-  if(p<1)requestAnimationFrame(frame);else{spinning=false;$('settingsBtn').disabled=false;renderHome();$('selectedName').textContent=selected.name;openDialog('selectedDialog');sound('success');}
+  if(p<1)requestAnimationFrame(frame);else{spinning=false;music.setMood('wheel');music.celebrate();$('settingsBtn').disabled=false;renderHome();$('selectedName').textContent=selected.name;openDialog('selectedDialog');sound('success');}
  };requestAnimationFrame(frame);
 }
 function navigate(view){
+ music.setMood(view);
  state.view=view;for(const item of ['wheel','quiz','success'])$(item+'Page').hidden=item!==view;
  $('wheelStep').classList.toggle('active',view==='wheel');$('quizStep').classList.toggle('active',view!=='wheel');
  if(view==='wheel')renderHome();if(view==='quiz')renderQuiz();if(view==='success')renderSuccess();persist();window.scrollTo({top:0,behavior:'instant'});
@@ -573,6 +671,7 @@ function startQuiz(){
 function renderQuiz(){
  const round=state.round;if(!round){navigate('wheel');return;}
  const q=round.questions[round.index],solved=round.solved[round.index],failed=!!round.failed;
+ music.setMood(failed?'calm':'quiz');
  $('studentName').textContent=round.name;$('quizLesson').textContent=state.lessonName||'تحدّي الحصة';
  $('questionProgress').innerHTML=[0,1,2].map((i)=>'<span class="progress-item '+(round.solved[i]?'complete':failed&&i===round.index?'failed':i===round.index?'active':'')+'"><b>'+(round.solved[i]?'✓':failed&&i===round.index?'×':ar(i+1))+'</b> السؤال '+ar(i+1)+'</span>'+(i<2?'<span class="progress-divider"></span>':'')).join('');
  $('questionNumber').textContent='السؤال '+ar(round.index+1)+' من ٣';$('questionKind').textContent='اختيار من متعدد · '+q.kind;
@@ -599,7 +698,7 @@ function submitChoice(index){
  const result=answerQuestion(state.round,index);if(result==='ignored')return;
  const row=state.results.find(r=>r.id===state.round.id);if(row){row.score=state.round.solved.filter(Boolean).length;row.completed=row.score===3;row.status=result==='incorrect'?'failed':row.completed?'passed':'active';}
  persist();renderQuiz();
- if(result==='correct'){fireworks(false);sound('success');}
+ if(result==='correct'){fireworks(false);music.celebrate();sound('success');}
  else {if(fireworkFrame)cancelAnimationFrame(fireworkFrame);fireworkFrame=null;$('fireworks').style.display='none';$('wrongFeedback').scrollIntoView({block:'nearest',behavior:reducedMotion?'instant':'smooth'});}
 }
 function alternative(){
@@ -612,7 +711,7 @@ function alternative(){
 function nextQuestion(){
  if(state.view!=='quiz'||state.round?.failed||!state.round?.solved[state.round.index])return;
  if(state.round.index<2){state.round.index++;state.round.selectedIndex=null;persist();renderQuiz();$('questionText').focus({preventScroll:true});}
- else {navigate('success');fireworks(true);sound('win');}
+ else {navigate('success');fireworks(true);music.celebrate(true);sound('win');}
 }
 function renderSuccess(){if(!state.round){navigate('wheel');return;}$('winnerName').textContent=state.round.name;}
 function leaveRound(){
@@ -712,20 +811,15 @@ $('addQuestionBtn').addEventListener('click',()=>{const id='m'+crypto.randomUUID
 $('resultsBtn').addEventListener('click',()=>{if(spinning)return;renderResults();openDialog('resultsDialog');});$('exportBtn').addEventListener('click',exportResults);
 $('resetSessionBtn').addEventListener('click',()=>{if(!confirm('هل تريد مسح سجل المشاركة وبدء حصة جديدة؟ ستبقى الأسماء والمادة والأسئلة محفوظة.'))return;state.results=[];state.visited=[];state.used=[];state.round=null;persist();renderResults();renderHome();toast('بدأت حصة جديدة.');});
 $('soundBtn').addEventListener('click',()=>{state.sound=!state.sound;persist();renderHome();if(state.sound)sound('success');});
-$('musicToggle').addEventListener('click',async()=>{
- if(music.playing||music.starting){music.stop();return;}
- try{await music.start();}catch{toast('تعذّر تشغيل الموسيقى. تأكد من السماح بالصوت في المتصفح ثم حاول مجددًا.');}
-});
-$('musicVolume').addEventListener('input',e=>{music.setVolume(e.target.value);state.musicVolume=music.volume;renderMusic();persist();});
+$('musicVolume').addEventListener('input',e=>{music.setVolume(e.target.value);state.musicVolume=music.volume;if(music.volume===0)music.stop();else void automaticMusic.attempt();renderMusic();persist();});
 document.addEventListener('click',e=>{if(!$('musicMenu').contains(e.target))$('musicMenu').open=false;});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('musicMenu').open){$('musicMenu').open=false;$('musicButton').focus();}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&(music.playing||music.starting))music.stop();});
-window.addEventListener('pagehide',()=>music.stop());
 $('fullscreenBtn').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{toast('استخدم زر ملء الشاشة في المتصفح أو المفتاح F11.');}});
 document.addEventListener('fullscreenchange',()=>{$('fullscreenBtn').title=document.fullscreenElement?'إنهاء ملء الشاشة':'ملء الشاشة';$('fullscreenBtn').setAttribute('aria-label',$('fullscreenBtn').title);});
 document.addEventListener('keydown',e=>{if(e.code!=='Space'||e.repeat||document.querySelector('dialog[open]')||/INPUT|TEXTAREA|SELECT|BUTTON|SUMMARY/.test(document.activeElement?.tagName))return;if(state.view==='wheel'){e.preventDefault();spin();}});
 document.fonts.ready.then(()=>drawWheel());
 renderMusic();renderHome();navigate(state.round?state.view==='success'&&!state.round.failed?'success':'quiz':'wheel');
+const automaticMusic=attachAutomaticMusic(music);
 if(needsReview)toast('أصبح النشاط اختيارًا من متعدد. راجع الأسئلة الجديدة واعتمدها قبل البدء.');
 </script>
 </body></html>
